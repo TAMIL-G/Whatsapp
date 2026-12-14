@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChitChat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#6a35d9">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -29,6 +33,10 @@ button:active{transform:translateY(4px);box-shadow:none}
 #send{display:flex;gap:8px;padding:12px}
 #text{flex:1;min-width:0}
 #status{padding:0 16px;color:#b00040;font-size:14px;text-align:center}
+.pass{position:relative}
+.pass input{width:100%;padding-right:58px}
+#eye{position:absolute;right:6px;top:50%;translate:0 -50%;background:none;box-shadow:none;padding:6px 10px;animation:none}
+#eye:active{transform:none}
 [hidden]{display:none!important}
 @keyframes bounce{50%{transform:translateY(-14px) rotate(8deg)}}
 @keyframes wiggle{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
@@ -44,7 +52,10 @@ button:active{transform:translateY(4px);box-shadow:none}
     <div class="face" aria-hidden="true">🥳</div>
     <h2>Join the gossip!</h2>
     <input id="name" placeholder="Your cool name" maxlength="30" required>
-    <input id="code" type="password" placeholder="Secret group code" required>
+    <div class="pass">
+      <input id="code" type="password" placeholder="Secret group code" required>
+      <button type="button" id="eye" aria-label="Show group code" aria-pressed="false">👁️</button>
+    </div>
     <button id="join">Let's chat 🚀</button>
   </form>
   <div id="list" hidden></div>
@@ -61,6 +72,14 @@ const $ = id => document.getElementById(id);
 const time = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 let user = "", code = "", shown = "", since = "";
 const old = new Set();
+
+// Eye button: show or hide the group code
+$("eye").onclick = () => {
+  const show = $("code").type === "password";
+  $("code").type = show ? "text" : "password";
+  $("eye").textContent = show ? "🙈" : "👁️";
+  $("eye").setAttribute("aria-pressed", show);
+};
 
 async function call(data) {
   const res = await fetch(API, { method: "POST",
