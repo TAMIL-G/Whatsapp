@@ -1,207 +1,144 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Friends Chat</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0
-        }
-
-        body {
-            font-family: system-ui,sans-serif;
-            background: #dfe7e4;
-            color: #14211d;
-            height: 100dvh
-        }
-
-        main {
-            max-width: 600px;
-            height: 100%;
-            margin: auto;
-            display: flex;
-            flex-direction: column;
-            background: #eef3f1
-        }
-
-        header {
-            background: #155e4b;
-            color: #fff;
-            padding: 14px;
-            font-weight: 600
-        }
-
-        #video {
-            float: right;
-            color: #fff
-        }
-
-        #count {
-            padding: 6px 14px;
-            font-size: 13px
-        }
-
-        #login, #send {
-            display: flex;
-            gap: 8px;
-            padding: 12px
-        }
-
-        #login {
-            flex-direction: column
-        }
-
-        input, button {
-            font: inherit;
-            padding: 11px 14px;
-            border-radius: 8px;
-            border: 1px solid #a9bbb4
-        }
-
-        button {
-            background: #155e4b;
-            color: #fff;
-            border: 0;
-            cursor: pointer
-        }
-
-        #list {
-            flex: 1;
-            overflow-y: auto;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px
-        }
-
-        .msg {
-            background: #fff;
-            padding: 8px 12px;
-            border-radius: 10px;
-            max-width: 80%;
-            align-self: flex-start;
-            overflow-wrap: anywhere;
-            white-space: pre-wrap
-        }
-
-        .me {
-            background: #cdeec9;
-            align-self: flex-end
-        }
-
-        .msg small {
-            display: block;
-            color: #557068;
-            font-size: 12px
-        }
-
-        #text {
-            flex: 1;
-            min-width: 0
-        }
-
-        #status {
-            padding: 0 12px;
-            color: #a32c1c;
-            font-size: 14px
-        }
-
-        [hidden] {
-            display: none !important
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChitChat</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--ink:#24124d;--grape:#6a35d9;--pink:#ff5fa2;--sun:#ffd23f;--paper:#fff8ff}
+body{font-family:Fredoka,system-ui,sans-serif;color:var(--ink);height:100dvh;background:linear-gradient(135deg,var(--grape),var(--pink))}
+main{max-width:600px;height:100%;margin:auto;display:flex;flex-direction:column;background:var(--paper);box-shadow:0 0 40px #24124d66}
+header{background:var(--grape);color:#fff;padding:14px 16px;font-size:24px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+#video{font-size:15px;background:var(--sun);color:var(--ink);padding:8px 14px;border-radius:30px;text-decoration:none}
+#count{background:#efe4ff;font-size:13px;padding:7px 16px}
+#count:empty{display:none}
+#login{margin:auto;width:100%;max-width:340px;padding:20px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.face{font-size:80px;animation:bounce 1.4s ease-in-out infinite}
+input,button{font:inherit;padding:13px 18px;border-radius:30px;border:2px solid #dccbff;background:#fff;color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--sun)}
+button{border:0;background:var(--pink);color:var(--ink);font-weight:600;cursor:pointer;box-shadow:0 4px 0 var(--grape)}
+button:hover{animation:wiggle .4s}
+button:active{transform:translateY(4px);box-shadow:none}
+#list{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{background:#fff;border:2px solid #e6d9ff;padding:9px 14px;border-radius:20px 20px 20px 4px;max-width:80%;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
+.me{background:#ffe37a;border-color:var(--sun);border-radius:20px 20px 4px 20px;align-self:flex-end}
+.msg small{display:block;font-size:11px;opacity:.7}
+.new{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+#send{display:flex;gap:8px;padding:12px}
+#text{flex:1;min-width:0}
+#status{padding:0 16px;color:#b00040;font-size:14px;text-align:center}
+[hidden]{display:none!important}
+@keyframes bounce{50%{transform:translateY(-14px) rotate(8deg)}}
+@keyframes wiggle{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
 </head>
 <body>
-    <main>
-        <header>Friends Chat <a id="video" target="_blank" rel="noopener" hidden>Video call</a></header>
-        <div id="count"></div>
-        <form id="login">
-            <input id="name" placeholder="Your name" maxlength="30" required>
-            <input id="code" type="password" placeholder="Group code" required>
-            <button>Join chat</button>
-        </form>
-        <div id="list" hidden></div>
-        <p id="status" role="status"></p>
-        <form id="send" hidden>
-            <input id="text" placeholder="Type a message" maxlength="500" autocomplete="off">
-            <button>Send</button>
-        </form>
-    </main>
-    <script>
+<main>
+  <header>💬 ChitChat <a id="video" target="_blank" rel="noopener" hidden>📹 Video</a></header>
+  <div id="count"></div>
+  <form id="login">
+    <div class="face" aria-hidden="true">🥳</div>
+    <h2>Join the gossip!</h2>
+    <input id="name" placeholder="Your cool name" maxlength="30" required>
+    <input id="code" type="password" placeholder="Secret group code" required>
+    <button id="join">Let's chat 🚀</button>
+  </form>
+  <div id="list" hidden></div>
+  <p id="status" role="status"></p>
+  <form id="send" hidden>
+    <input id="text" placeholder="Say something fun..." maxlength="500" autocomplete="off">
+    <button>Send ✨</button>
+  </form>
+</main>
+<script>
 const API = "https://script.google.com/macros/s/AKfycbyfJzY6YfJk5PkIzCZpbVRNxh0itj2tEdPLUt8vxdEck4vfK4X0KhLF02a-az8CKT1E6g/exec";
 
 const $ = id => document.getElementById(id);
-let user = "", code = "", shown = "";
+const time = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+let user = "", code = "", shown = "", since = "";
+const old = new Set();
 
 async function call(data) {
-          const res = await fetch(API, { method: "POST",
-            body: JSON.stringify({ ...data, name: user, code, visible: !document.hidden }) });
-          const out = await res.json();
-          if (out.error) throw new Error(out.error);
-          $("count").textContent = out.total + " joined, " + out.active.length + " active (" + out.active.join(", ") + ")";
-          return out.messages;
+  const res = await fetch(API, { method: "POST",
+    body: JSON.stringify({ ...data, name: user, code, visible: !document.hidden }) });
+  const out = await res.json();
+  if (out.error) throw new Error(out.error);
+  $("count").textContent = "👥 " + out.total + " joined, 🟢 " + out.active.length + " active (" + out.active.join(", ") + ")" + (since ? ". You logged in at " + since : "");
+  return out.messages;
 }
 
 function draw(messages) {
-          const latest = JSON.stringify(messages);
-          if (latest === shown) return;
-          shown = latest;
-          const list = $("list");
-          const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-          list.replaceChildren(...messages.map(m => {
-            const box = document.createElement("div");
-            box.className = "msg" + (m.name === user ? " me" : "");
-            const who = document.createElement("small");
-            who.textContent = m.name + ", " + new Date(m.time).toLocaleString();
-            const seen = document.createElement("small");
-            seen.textContent = "Seen by " + m.seen;
-            box.append(who, m.text, seen);
-            return box;
-          }));
-          if (atBottom) list.scrollTop = list.scrollHeight;
+  const latest = JSON.stringify(messages);
+  if (latest === shown) return;
+  shown = latest;
+  const list = $("list");
+  const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+  list.replaceChildren(...messages.map(m => {
+    const box = document.createElement("div");
+    const id = m.time + m.name;
+    box.className = "msg" + (m.name === user ? " me" : "") + (old.has(id) ? "" : " new");
+    old.add(id);
+    const who = document.createElement("small");
+    who.textContent = m.name + ", " + new Date(m.time).toLocaleDateString() + " " + time(m.time);
+    const seen = document.createElement("small");
+    seen.textContent = "👀 Seen by " + m.seen;
+    box.append(who, m.text, seen);
+    return box;
+  }));
+  if (atBottom) list.scrollTop = list.scrollHeight;
 }
 
 async function refresh() {
-          try { draw(await call({ action: "get" })); $("status").textContent = ""; }
-          catch (e) { $("status").textContent = "Could not load: " + e.message; }
-          setTimeout(refresh, 4000);
+  try { draw(await call({ action: "get" })); $("status").textContent = ""; }
+  catch (e) { $("status").textContent = "Could not load: " + e.message; }
+  setTimeout(refresh, 4000);
 }
 
 $("login").onsubmit = async e => {
-          e.preventDefault();
-          user = $("name").value.trim();
-          code = $("code").value;
-          if (!user) return;
-          try {
-            await call({ action: "get" });
-            const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("call:" + code));
-            const room = [...new Uint8Array(hash)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
-            $("video").href = "https://meet.jit.si/friends-" + room;
-            $("video").hidden = false;
-            $("login").hidden = true;
-            $("list").hidden = $("send").hidden = false;
-            refresh();
-          } catch (err) { $("status").textContent = "Could not join: " + err.message; }
+  e.preventDefault();
+  user = $("name").value.trim();
+  code = $("code").value;
+  if (!user) return;
+  $("join").disabled = true;
+  $("join").textContent = "Joining... 🏃";
+  try {
+    await call({ action: "get" });
+    since = time(Date.now());
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("call:" + code));
+    const room = [...new Uint8Array(hash)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+    $("video").href = "https://meet.jit.si/chitchat-" + room;
+    $("video").hidden = false;
+    $("login").hidden = true;
+    $("list").hidden = $("send").hidden = false;
+    $("status").textContent = "";
+    refresh();
+  } catch (err) {
+    $("status").textContent = "Could not join: " + err.message;
+    $("join").disabled = false;
+    $("join").textContent = "Let's chat 🚀";
+  }
 };
 
 $("video").onclick = async () => {
-          try { draw(await call({ action: "send", text: "📹 I started a video call. Tap Video call at the top to join." })); }
-          catch (e) { $("status").textContent = "Could not tell the group: " + e.message; }
+  try { draw(await call({ action: "send", text: "📹 I started a video call. Tap Video at the top to join." })); }
+  catch (e) { $("status").textContent = "Could not tell the group: " + e.message; }
 };
 
 $("send").onsubmit = async e => {
-          e.preventDefault();
-          const text = $("text").value.trim();
-          if (!text) return;
-          $("text").value = "";
-          try {
-            draw(await call({ action: "send", text }));
-            $("list").scrollTop = $("list").scrollHeight;
-          }
-          catch (err) { $("text").value = text; $("status").textContent = "Not sent: " + err.message; }
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("text").value = "";
+  try {
+    draw(await call({ action: "send", text }));
+    $("list").scrollTop = $("list").scrollHeight;
+  }
+  catch (err) { $("text").value = text; $("status").textContent = "Not sent: " + err.message; }
 };
-    </script>
+</script>
 </body>
 </html>
