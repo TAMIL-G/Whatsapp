@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Friends Chat</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0
+        }
+
+        body {
+            font-family: system-ui,sans-serif;
+            background: #dfe7e4;
+            color: #14211d;
+            height: 100dvh
+        }
+
+        main {
+            max-width: 600px;
+            height: 100%;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            background: #eef3f1
+        }
+
+        #video {
+            float: right;
+            color: #fff
+        }
+
+        header {
+            background: #155e4b;
+            color: #fff;
+            padding: 14px;
+            font-weight: 600
+        }
+
+        #login, #send {
+            display: flex;
+            gap: 8px;
+            padding: 12px
+        }
+
+        #login {
+            flex-direction: column
+        }
+
+        input, button {
+            font: inherit;
+            padding: 11px 14px;
+            border-radius: 8px;
+            border: 1px solid #a9bbb4
+        }
+
+        button {
+            background: #155e4b;
+            color: #fff;
+            border: 0;
+            cursor: pointer
+        }
+
+        #list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .msg {
+            background: #fff;
+            padding: 8px 12px;
+            border-radius: 10px;
+            max-width: 80%;
+            align-self: flex-start;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap
+        }
+
+        .me {
+            background: #cdeec9;
+            align-self: flex-end
+        }
+
+        .msg small {
+            display: block;
+            color: #557068;
+            font-size: 12px
+        }
+
+        #text {
+            flex: 1;
+            min-width: 0
+        }
+
+        #status {
+            padding: 0 12px;
+            color: #a32c1c;
+            font-size: 14px
+        }
+
+        [hidden] {
+            display: none !important
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <header>Friends Chat <a id="video" target="_blank" rel="noopener" hidden>Video call</a></header>
+        <form id="login">
+            <input id="name" placeholder="Your name" maxlength="30" required>
+            <input id="code" type="password" placeholder="Group code" required>
+            <button>Join chat</button>
+        </form>
+        <div id="list" hidden></div>
+        <p id="status" role="status"></p>
+        <form id="send" hidden>
+            <input id="text" placeholder="Type a message" maxlength="500" autocomplete="off">
+            <button>Send</button>
+        </form>
+    </main>
+    <script>
+        const API = "https://script.google.com/macros/s/AKfycbyfJzY6YfJk5PkIzCZpbVRNxh0itj2tEdPLUt8vxdEck4vfK4X0KhLF02a-az8CKT1E6g/exec";
+
+        const $ = id => document.getElementById(id);
+        let user = "", code = "", shown = "", lastTime = "";
+
+        async function notify(m) {
+            if (!document.hidden || window.Notification?.permission !== "granted") return;
+            const reg = await navigator.serviceWorker.ready;
+            reg.showNotification(m.name, { body: m.text, tag: "chat", renotify: true });
+        }
+
+        async function call(data) {
+            const res = await fetch(API, { method: "POST", body: JSON.stringify({ ...data, code }) });
+            const out = await res.json();
+            if (out.error) throw new Error(out.error);
+            return out.messages;
+        }
+
+        function draw(messages) {
+            const latest = JSON.stringify(messages);
+            if (latest === shown) return;
+            if (shown) messages.filter(m => m.time > lastTime && m.name !== user).forEach(notify);
+            lastTime = messages.at(-1)?.time || lastTime;
+            shown = latest;
+            $("list").replaceChildren(...messages.map(m => {
+                const box = document.createElement("div");
+                box.className = "msg" + (m.name === user ? " me" : "");
+                const who = document.createElement("small");
+                who.textContent = m.name + ", " + new Date(m.time).toLocaleString();
+                box.append(who, m.text);
+                return box;
+            }));
+            $("list").scrollTop = $("list").scrollHeight;
+        }
+
+        async function refresh() {
+            try { draw(await call({ action: "get" })); $("status").textContent = ""; }
+            catch (e) { $("status").textContent = "Could not load: " + e.message; }
+            setTimeout(refresh, 4000);
+        }
+
+        $("login").onsubmit = async e => {
+            e.preventDefault();
+            user = $("name").value.trim();
+            code = $("code").value;
+            if (!user) return;
+            if ("Notification" in window && "serviceWorker" in navigator) {
+                navigator.serviceWorker.register("sw.js");
+                Notification.requestPermission();
+            }
+            try {
+                await call({ action: "get" });
+                // Room name is made from the group code, so it is hard to guess
+                const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("call:" + code));
+                const room = [...new Uint8Array(hash)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+                $("video").href = "https://meet.jit.si/friends-" + room;
+                $("video").hidden = false;
+                $("login").hidden = true;
+                $("list").hidden = $("send").hidden = false;
+                refresh();
+            } catch (err) { $("status").textContent = "Could not join: " + err.message; }
+        };
+
+        // Tell the group that a call has started
+        $("video").onclick = async () => {
+            try { draw(await call({ action: "send", name: user, text: "📹 I started a video call. Tap Video call at the top to join." })); }
+            catch (e) { $("status").textContent = "Could not tell the group: " + e.message; }
+        };
+
+        $("send").onsubmit = async e => {
+            e.preventDefault();
+            const text = $("text").value.trim();
+            if (!text) return;
+            $("text").value = "";
+            try { draw(await call({ action: "send", name: user, text })); }
+            catch (err) { $("text").value = text; $("status").textContent = "Not sent: " + err.message; }
+        };
+    </script>
+</body>
+</html>
